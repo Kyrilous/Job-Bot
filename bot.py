@@ -1,28 +1,41 @@
 import os
 import requests
+from dotenv import load_dotenv
 
+dotenv_path = os.path.join(os.path.dirname(__file__), '.env')
+load_dotenv(dotenv_path)
 webhook = os.environ["DISCORD_WEBHOOK"]
 
+jobs = []
+skip = 0
+while True:
+  url = f"https://api.lever.co/v0/postings/palantir?mode=json&limit=100&skip={skip}"
+  curr_jobs = requests.get(url, timeout=30).json()
+  print(f"Curr jobs found = {len(curr_jobs)}")
+  jobs.extend(curr_jobs)
+  print(f"Skip = {skip}")
+  skip += 100
+  if len(curr_jobs) < 100:
+    break
 
+print(f" Total jobs found: {len(jobs)}")
 
-url = "https://api.lever.co/v0/postings/palantir?mode=json"
-jobs = requests.get(url, timeout=10).json()
+# print("Total jobs: ", len(jobs))
+# print(jobs[0]["text"])
+# print(jobs[0]["categories"]["location"])
+# print(jobs[0]["hostedUrl"])
 
-print("Total jobs: ", len(jobs))
-print(jobs[0]["text"])
-print(jobs[0]["categories"]["location"])
-print(jobs[0]["hostedUrl"])
-
-res_jobs = []
+found_jobs = []
 for job in jobs:
   title = job["text"]
   location = job["categories"].get("location", "")
 
   if "software engineer" in title.lower() and "new york" in location.lower():
-    print(title, "|", location)
-    res_jobs.append(job)
+    # print(title, "|", location)
+    found_jobs.append(job)
 
-for job in res_jobs:
+res_jobs = []
+for job in found_jobs:
   title = job["text"]
   location = job["categories"].get("location", "")
   link = job["hostedUrl"]
@@ -33,5 +46,30 @@ for job in res_jobs:
     f"Location: {location}\n"
     f"Link: {link}"
   )
-  response = requests.post(webhook, json={"content": job_data}, timeout=10)
-  break
+  res_jobs.append(job_data)
+  # print(res_jobs)
+
+print(f"Num related jobs found: {len(res_jobs)}")
+if len(res_jobs) == 0:
+  response = requests.post(webhook, json={"content": "No new applicable jobs postings found for this cycle"}, timeout=10).json()
+  print("Sent no new jobs found message.")
+
+
+# Split the response into 5-6 seperate messages to aviod discord char limit issue.
+else:
+  buffer = []
+  buffer_size = len(res_jobs) // 6 ## Should end up with 6 messages
+  start = 0
+  end = buffer_size
+  while start < len(res_jobs):
+    buffer = res_jobs[start:end]
+    res = "\n\n".join(buffer)
+    response = requests.post(webhook, json={"content": res}, timeout=10)
+    print("Sent new jobs found message.")
+
+    start = end
+    end = end + buffer_size
+
+    print(f"Response length: {len(res)}")
+    print(response.status_code)
+
