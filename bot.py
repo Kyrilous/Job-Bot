@@ -41,9 +41,8 @@ for job in found_jobs:
   link = job["hostedUrl"]
 
   job_data = (
-    f"JOB FOUND! \n"
-    f"Title: {title}\n"
-    f"Location: {location}\n"
+    f"Title: {title}\t"
+    f"Location: {location}\t"
     f"Link: {link}"
   )
   res_jobs.append(job_data)
@@ -64,6 +63,7 @@ else:
   while start < len(res_jobs):
     buffer = res_jobs[start:end]
     res = "\n\n".join(buffer)
+    response = requests.post(webhook, json={"content": "💻JOB(S) FOUND!💻"}, timeout=10)
     response = requests.post(webhook, json={"content": res}, timeout=10)
     print("Sent new jobs found message.")
 
