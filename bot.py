@@ -1,10 +1,24 @@
 import os
 import requests
 from dotenv import load_dotenv
+import psycopg
 
 dotenv_path = os.path.join(os.path.dirname(__file__), '.env')
 load_dotenv(dotenv_path)
 webhook = os.environ["DISCORD_WEBHOOK"]
+
+database_url = os.environ['DATABASE_URL']
+with psycopg.connect(database_url) as conn:
+  jobs_ids = conn.execute(''' SELECT job_id FROM jobs ''')
+  jobs_ids = jobs_ids.fetchall()
+print(jobs_ids)
+
+sent_ids = set()
+for row in jobs_ids:
+  sent_ids.add(row[0])
+
+
+
 
 jobs = []
 skip = 0
@@ -54,23 +68,23 @@ if len(res_jobs) == 0:
   print("Sent no new jobs found message.")
 
 
-# Each message can send at most 6 jobs, this helps prevent running into discords char limit issue.
-else:
-  buffer = []
-  buffer_size = 6 ## Should end up with 6 jobs per message
-  start = 0
-  end = buffer_size
-  response = requests.post(webhook, json={"content": "💻JOB(S) FOUND!💻"}, timeout=10)
-  print("Sent new jobs found message.")
-
-  while start < len(res_jobs):
-    buffer = res_jobs[start:end]
-    res = "\n\n".join(buffer)
-    response = requests.post(webhook, json={"content": res}, timeout=10)
-
-    start = end
-    end = end + buffer_size
-
-    print(f"Response length: {len(res)}")
-    print(response.status_code)
+# # Each message can send at most 6 jobs, this helps prevent running into discords char limit issue.
+# else:
+#   buffer = []
+#   buffer_size = 6 ## Should end up with 6 jobs per message
+#   start = 0
+#   end = buffer_size
+#   response = requests.post(webhook, json={"content": "💻JOB(S) FOUND!💻"}, timeout=10)
+#   print("Sent new jobs found message.")
+#
+#   while start < len(res_jobs):
+#     buffer = res_jobs[start:end]
+#     res = "\n\n".join(buffer)
+#     response = requests.post(webhook, json={"content": res}, timeout=10)
+#
+#     start = end
+#     end = end + buffer_size
+#
+#     print(f"Response length: {len(res)}")
+#     print(response.status_code)
 
