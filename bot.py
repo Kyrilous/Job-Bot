@@ -50,22 +50,23 @@ for job in found_jobs:
 
 print(f"Num related jobs found: {len(res_jobs)}")
 if len(res_jobs) == 0:
-  response = requests.post(webhook, json={"content": "No new applicable jobs postings found for this cycle"}, timeout=10).json()
+  response = requests.post(webhook, json={"content": "No new applicable jobs postings found for this cycle"}, timeout=10)
   print("Sent no new jobs found message.")
 
 
-# Split the response into 5-6 seperate messages to aviod discord char limit issue.
+# Each message can send at most 6 jobs, this helps prevent running into discords char limit issue.
 else:
   buffer = []
-  buffer_size = len(res_jobs) // 6 ## Should end up with 6 messages
+  buffer_size = 6 ## Should end up with 6 jobs per message
   start = 0
   end = buffer_size
+  response = requests.post(webhook, json={"content": "💻JOB(S) FOUND!💻"}, timeout=10)
+  print("Sent new jobs found message.")
+
   while start < len(res_jobs):
     buffer = res_jobs[start:end]
     res = "\n\n".join(buffer)
-    response = requests.post(webhook, json={"content": "💻JOB(S) FOUND!💻"}, timeout=10)
     response = requests.post(webhook, json={"content": res}, timeout=10)
-    print("Sent new jobs found message.")
 
     start = end
     end = end + buffer_size
